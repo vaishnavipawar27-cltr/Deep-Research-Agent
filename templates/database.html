@@ -8,43 +8,60 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
     <style>
-        :root { --bg: #f8fafc; --card: #ffffff; --primary: #4f46e5; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; --success: #10b981; }
+        :root { --bg: #f8fafc; --card: #ffffff; --primary: #4f46e5; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --danger: #ef4444; }
         body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding: 40px 20px; color: var(--text); }
         .container { max-width: 1000px; margin: auto; }
+        
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
         .header h1 { margin: 0; font-size: 1.8rem; }
         .header-right { display: flex; align-items: center; gap: 15px; }
         .status { background: #d1fae5; color: #065f46; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
         .btn-graph { background: #e0e7ff; color: #4f46e5; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        
         .card { background: var(--card); padding: 25px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid var(--border); }
         .card h2 { margin-top: 0; font-size: 1.25rem; }
-        .form-group { display: flex; gap: 12px; margin-top: 15px; }
+        
+        .form-group { display: flex; gap: 12px; margin-top: 15px; align-items: center; }
         input[type="text"] { flex: 1; padding: 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; outline: none; }
+        
         button { background: var(--primary); color: white; border: none; padding: 14px 24px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 1rem; }
         button:hover { background: #4338ca; }
         button:disabled { background: #a5b4fc; cursor: not-allowed; }
+        .btn-stop { background: var(--danger); display: none; }
+        .btn-stop:hover { background: #dc2626; }
+        
         .stats { display: flex; gap: 20px; margin-top: 15px; }
         .stat-box { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid var(--border); flex: 1; }
         .stat-val { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th, td { text-align: left; padding: 16px; border-bottom: 1px solid var(--border); }
         th { background: #f8fafc; color: var(--muted); font-size: 0.9rem; }
         .topic-link { color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: none; }
+        
         .action-btn { padding: 8px 16px; font-size: 0.85rem; border-radius: 8px; margin-left: 5px; }
-        .delete-btn { background: #fee2e2; color: #ef4444; }
+        .delete-btn { background: #fee2e2; color: var(--danger); }
         .download-btn { background: #d1fae5; color: #065f46; }
+        
+        /* Report Styling */
         .report-container { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 40px; margin-top: 15px; }
         .report-content { font-family: 'Merriweather', serif; font-size: 1.05rem; line-height: 1.8; color: #1e293b; }
-        .report-content h1, .report-content h2 { color: #4f46e5; }
+        .report-content h1, .report-content h2, .report-content h3 { font-family: 'Inter', sans-serif; color: #4f46e5; margin-top: 1.5em; margin-bottom: 0.5em; }
+        .report-content h1 { font-size: 1.8rem; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
         
-        /* Modal Styles */
+        /* NEW: Proper Reference Formatting */
+        .report-content h2:last-of-type { margin-top: 2em; border-top: 1px solid var(--border); padding-top: 20px; }
+        .report-content p { margin-bottom: 1em; }
+        /* Make reference links look like academic citations */
+        .report-content a { color: #1e293b; text-decoration: none; font-weight: 500; font-size: 0.95rem; display: block; margin-bottom: 8px; padding-left: 20px; text-indent: -20px; }
+        .report-content a:hover { color: var(--primary); text-decoration: underline; }
+
+        /* Modals */
         .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
         .modal-content { background-color: #fff; padding: 30px; border-radius: 12px; max-width: 600px; width: 90%; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
         .modal-graph { max-width: 1000px; width: 95%; max-height: 85vh; overflow-y: auto; }
         .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; font-weight: bold; color: #64748b; cursor: pointer; background: none; border: none; }
         .modal-input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; font-family: 'Inter'; }
-        #graph-container { display: flex; justify-content: center; margin-top: 20px; width: 100%; overflow-x: auto; }
-        #graph-container svg { max-width: 100%; height: auto; }
     </style>
 </head>
 <body>
@@ -57,7 +74,7 @@
             </div>
         </div>
 
-        <!-- Graph Modal -->
+        <!-- Modals -->
         <div id="graphModal" class="modal">
             <div class="modal-content modal-graph">
                 <button class="close-btn" onclick="closeGraph()">&times;</button>
@@ -66,7 +83,6 @@
             </div>
         </div>
 
-        <!-- Clarification Modal -->
         <div id="clarificationModal" class="modal">
             <div class="modal-content">
                 <h2 style="color: #4f46e5; margin-top: 0;">Topic Clarification</h2>
@@ -74,21 +90,20 @@
                 <form id="clarificationForm">
                     <label id="q1_label" style="font-weight: 600; display: block; margin-top: 15px;"></label>
                     <input type="text" id="q1_answer" class="modal-input" required>
-                    
                     <label id="q2_label" style="font-weight: 600; display: block; margin-top: 15px;"></label>
                     <input type="text" id="q2_answer" class="modal-input" required>
-                    
                     <button type="submit" style="margin-top: 20px; width: 100%;">Submit Answers & Start</button>
                 </form>
             </div>
         </div>
 
+        <!-- Form with Stop Button -->
         <div class="card">
             <h2>Start New Research</h2>
-            <!-- Changed to standard form but intercepted by JS -->
             <form id="researchForm" class="form-group">
-                <input type="text" id="topicInput" placeholder="e.g. AI or Parameter-efficient fine-tuning methods for LLMs" required>
+                <input type="text" id="topicInput" placeholder="e.g. Parameter-efficient fine-tuning methods for LLMs" required>
                 <button type="submit" id="startBtn">🚀 Start Research</button>
+                <button type="button" id="stopBtn" class="btn-stop" onclick="stopResearch()">⏹ Stop Research</button>
             </form>
         </div>
 
@@ -132,7 +147,7 @@
         </div>
     </div>
 
-    <!-- Hidden Graph Code -->
+    <!-- Hidden Graph & JS -->
     <script type="text/template" id="mermaid-code">
 graph TD
     A[User Topic Input] --> B{Topic Clear?}
@@ -170,29 +185,27 @@ graph TD
 
     <script>
         mermaid.initialize({ startOnLoad: false });
+        let pollInterval = null;
 
-        // --- Modal & Graph ---
+        // --- Modal Controls ---
         function openGraph() {
             document.getElementById('graphModal').style.display = 'flex';
             const graphContainer = document.getElementById('graph-container');
-            const graphCode = document.getElementById('mermaid-code').textContent;
             graphContainer.innerHTML = '';
-            mermaid.render('mermaid-graph-' + Date.now(), graphCode).then((result) => {
+            mermaid.render('mermaid-graph-' + Date.now(), document.getElementById('mermaid-code').textContent).then((result) => {
                 graphContainer.innerHTML = result.svg;
             });
         }
         function closeGraph() { document.getElementById('graphModal').style.display = 'none'; }
         
-        // Close modals clicking outside
         window.onclick = function(event) {
-            if (event.target.classList.contains('modal')) {
-                event.target.style.display = 'none';
-            }
+            if (event.target.classList.contains('modal')) event.target.style.display = 'none';
         }
 
-        // --- Data Fetching & Clarification Logic ---
+        // --- Start / Stop Logic ---
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
         let currentTopic = "";
-        let pollInterval = null;
 
         document.getElementById('researchForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -200,11 +213,10 @@ graph TD
             if (!topic) return;
 
             currentTopic = topic;
-            const startBtn = document.getElementById('startBtn');
             startBtn.disabled = true;
             startBtn.textContent = "⏳ Researching...";
+            stopBtn.style.display = "block"; // Show stop button
 
-            // Send JSON (Fixes 415 Unsupported Media Type)
             await fetch('/research', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -214,19 +226,40 @@ graph TD
             startPolling();
         });
 
+        async function stopResearch() {
+            if (!confirm("Are you sure you want to stop the research?")) return;
+            
+            stopBtn.style.display = "none";
+            startBtn.textContent = "Stopping...";
+            
+            await fetch('/stop_research', { method: 'POST' });
+            
+            clearInterval(pollInterval);
+            startBtn.disabled = false;
+            startBtn.textContent = "🚀 Start Research";
+            alert("Research stopped.");
+        }
+
         function startPolling() {
             if (pollInterval) clearInterval(pollInterval);
             pollInterval = setInterval(async () => {
-                // Check if we need clarification
+                // 1. Check for questions
                 const resQ = await fetch('/check_questions');
                 const dataQ = await resQ.json();
-
                 if (dataQ.questions) {
-                    // Stop checking, show modal
                     clearInterval(pollInterval);
                     document.getElementById('q1_label').textContent = "1. " + dataQ.questions[0];
                     document.getElementById('q2_label').textContent = "2. " + dataQ.questions[1];
                     document.getElementById('clarificationModal').style.display = 'flex';
+                    stopBtn.style.display = "none";
+                }
+                
+                // 2. Check if research finished
+                const resStatus = await fetch('/check_status');
+                const dataStatus = await resStatus.json();
+                if (!dataStatus.is_researching && !dataQ.questions) {
+                    clearInterval(pollInterval);
+                    window.location.reload(); // Refresh to show new data
                 }
             }, 3000);
         }
@@ -237,41 +270,30 @@ graph TD
             const ans2 = document.getElementById('q2_answer').value;
             
             document.getElementById('clarificationModal').style.display = 'none';
-            document.getElementById('startBtn').textContent = "⏳ Researching (Answers provided)...";
+            startBtn.textContent = "⏳ Researching (Answers provided)...";
+            stopBtn.style.display = "block";
 
-            // Send answers back as JSON
             await fetch('/research', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    topic: currentTopic, 
-                    answers: [ans1, ans2] 
-                })
+                body: JSON.stringify({ topic: currentTopic, answers: [ans1, ans2] })
             });
-            
             startPolling();
         });
 
-        // --- Reports & Downloads ---
+        // --- Reports ---
         function showReport(id) {
             const row = document.getElementById('report-' + id);
             row.style.display = (row.style.display === 'none') ? 'table-row' : 'none';
         }
-
         function downloadReport(topic, id) {
             const rawText = document.getElementById('raw-report-' + id).value;
             const blob = new Blob([rawText], { type: 'text/markdown' });
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.style.display = 'none'; a.href = url;
-            a.download = topic.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_report.md';
+            a.href = url; a.download = topic.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '_report.md';
             document.body.appendChild(a); a.click(); window.URL.revokeObjectURL(url); document.body.removeChild(a);
         }
-
-        // Auto-refresh page if research was running when page loaded
-        {% if is_researching %}
-        setTimeout(function(){ window.location.reload(); }, 5000);
-        {% endif %}
     </script>
 </body>
 </html>

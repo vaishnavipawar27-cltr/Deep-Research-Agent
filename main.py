@@ -14,7 +14,7 @@ def safe_call(fn, *args, retries=3, label="call", **kwargs):
         try:
             return fn(*args, **kwargs)
         except PendingClarification:
-            raise # Don't retry this
+            raise
         except Exception as e:
             msg = str(e)
             if "429" in msg or "rate_limit" in msg.lower():
@@ -37,41 +37,52 @@ def dedupe_findings(findings: list[dict]) -> list[dict]:
         f["papers"] = unique
     return findings
 
-def run_once(topic: str, session_id: str | None = None, ui_answers: list = None) -> dict:
+def run_once(topic: str, session_id: str | None = None, ui_answers: list = None, stop_event=None) -> dict:
     if session_id is None:
         session_id = str(uuid.uuid4())
+
+    def check_stop():
+        if stop_event and stop_event.is_set():
+            raise Exception("Research stopped by user")
 
     print("\n" + "#" * 60, flush=True)
     print(f"# TOPIC: {topic}", flush=True)
     print("#" * 60 + "\n", flush=True)
 
     # PHASE 1
+    check_stop()
     clar = safe_call(clarify_topic, topic, ui_answers=ui_answers, label="clarify")
+    check_stop()
     brief = safe_call(generate_brief, topic, clar, label="brief")
 
     # PHASE 2
+    check_stop()
     sub_topics = safe_call(delegate, brief, label="delegate")
     findings = []
     estimated_research_tokens = 0
 
     for st in sub_topics:
+        check_stop() # Check before each agent
         raw = safe_call(run_sub_agent, st, label=f"sub-agent[{st[:20]}]")
         findings.append(safe_call(cleanup_findings, raw, label="cleanup"))
         estimated_research_tokens += 1500 
 
     rounds = 0
     while rounds < MAX_EXTRA_ROUNDS:
+        check_stop() # Check before gap analysis
         if not findings or sum(len(f["papers"]) for f in findings) == 0:
             break
         gaps = safe_call(check_gaps, brief, findings, label="check_gaps")
         if not gaps:
             break
         for g in gaps:
+            check_stop()
             raw = safe_call(run_sub_agent, g, label=f"gap-agent[{g[:20]}]")
             findings.append(safe_call(cleanup_findings, raw, label="cleanup"))
             estimated_research_tokens += 1500
         rounds += 1
 
+    check_stop()
     findings = dedupe_findings(findings)
     total_papers = sum(len(f["papers"]) for f in findings)
 

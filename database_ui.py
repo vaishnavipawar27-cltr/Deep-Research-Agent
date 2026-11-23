@@ -12,21 +12,21 @@ app.secret_key = "super_secret_key"
 client = MongoClient("mongodb://localhost:27017/")
 db = client["research_db"]
 
-# Global states for background threading
+# Global states
 is_researching = False
 pending_questions = None
 pending_topic = None
+stop_event = threading.Event() # NEW: Event to signal stopping
 
 @app.route("/")
 def index():
     sessions = list(db.chat_history.find().sort("created_at", -1))
-    
     ist_timezone = timezone(timedelta(hours=5, minutes=30))
+    
     for session in sessions:
         if "created_at" in session and session["created_at"]:
             utc_time = session["created_at"].replace(tzinfo=timezone.utc)
             session["created_at"] = utc_time.astimezone(ist_timezone)
-            
         if "report" in session and session["report"]:
             session["report_html"] = markdown.markdown(session["report"], extensions=['tables', 'fenced_code'])
         else:
@@ -39,9 +39,8 @@ def index():
 
 @app.route("/research", methods=["POST"])
 def start_research():
-    global is_researching, pending_questions, pending_topic
+    global is_researching, pending_questions, pending_topic, stop_event
     
-    # Safely get JSON data
     data = request.get_json(silent=True)
     if not data:
         return jsonify({"error": "Invalid request"}), 400
@@ -54,14 +53,15 @@ def start_research():
 
     if not is_researching:
         is_researching = True
-        pending_questions = None # Reset previous questions
+        pending_questions = None
+        stop_event.clear() # Reset the stop signal
         
         def background_task():
             global is_researching, pending_questions, pending_topic
             try:
-                run_once(topic, ui_answers=ui_answers)
+                # Pass stop_event to main.py
+                run_once(topic, ui_answers=ui_answers, stop_event=stop_event)
             except PendingClarification as e:
-                # If the AI needs clarification, save the questions to show in UI
                 pending_questions = e.questions
                 pending_topic = topic
             except Exception as e:
@@ -74,13 +74,23 @@ def start_research():
     
     return jsonify({"status": "already_running"}), 429
 
+@app.route("/stop_research", methods=["POST"])
+def stop_research():
+    global stop_event
+    stop_event.set() # Trigger the stop signal
+    return jsonify({"status": "stopping"})
+
+@app.route("/check_status", methods=["GET"])
+def check_status():
+    return jsonify({"is_researching": is_researching})
+
 @app.route("/check_questions", methods=["GET"])
 def check_questions():
     global pending_questions, pending_topic
     if pending_questions:
         q = pending_questions
         t = pending_topic
-        pending_questions = None # Clear so we don't send twice
+        pending_questions = None
         return jsonify({"questions": q, "topic": t})
     return jsonify({"questions": None})
 

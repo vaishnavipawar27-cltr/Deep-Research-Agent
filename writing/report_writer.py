@@ -1,11 +1,9 @@
 import uuid
-from database import log_token_usage
 
 def write_report(brief: str, findings: list[dict], session_id: str | None = None) -> str:
     if session_id is None:
         session_id = str(uuid.uuid4())
 
-    # Build report directly from the sub-agent data using Python
     report = f"# Literature Review\n\n## Summary\n{brief}\n\n## Themes\n"
     
     ref_index = 1
@@ -19,7 +17,10 @@ def write_report(brief: str, findings: list[dict], session_id: str | None = None
             authors = ", ".join(p["authors"][:3])
             if len(p["authors"]) > 3:
                 authors += " et al."
-            references.append(f"[{ref_index}] {p['title']} — {authors} ({p['year']}) — {p['link']}")
+            
+            # Format the reference as a proper Markdown link
+            ref_text = f"[{ref_index}] {p['title']} — {authors} ({p['year']}). [View Paper]({p['link']})"
+            references.append(ref_text)
             ref_index += 1
             
     report += "\n## References\n"
