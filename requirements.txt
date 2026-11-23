@@ -1,0 +1,8 @@
+flask
+pymongo
+langchain
+langchain-groq
+langchain-core
+python-dotenv
+arxiv
+markdown
