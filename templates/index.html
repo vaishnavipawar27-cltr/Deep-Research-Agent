@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deep Research Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Load React and Babel (to compile JSX in the browser) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        :root { --bg: #f8fafc; --card: #ffffff; --primary: #4f46e5; --text: #1e293b; --muted: #64748b; --border: #e2e8f0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; padding: 40px 20px; color: var(--text); }
+        .container { max-width: 1000px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h1 { margin: 0; font-size: 1.8rem; color: var(--primary); }
+        .status { background: #d1fae5; color: #065f46; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
+        
+        .dashboard { display: flex; gap: 20px; margin-bottom: 25px; }
+        .card { background: var(--card); padding: 25px; border-radius: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+        .stats { flex: 1; }
+        .research-box { flex: 2; }
+        
+        .stat-grid { display: flex; gap: 20px; margin-top: 15px; }
+        .stat-box { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid var(--border); flex: 1; }
+        .stat-box span { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 5px; }
+        .stat-box strong { font-size: 1.5rem; color: var(--primary); }
+
+        .form-group { display: flex; gap: 12px; margin-top: 15px; }
+        input[type="text"] { flex: 1; padding: 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; outline: none; }
+        input[type="text"]:focus { border-color: var(--primary); }
+        button { background: var(--primary); color: white; border: none; padding: 14px 24px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #4338ca; }
+        button:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 16px; border-bottom: 1px solid var(--border); }
+        th { background: #f8fafc; color: var(--muted); font-size: 0.9rem; }
+        tbody tr { cursor: pointer; transition: background 0.2s; }
+        tbody tr:hover { background: #f8fafc; }
+
+        .report-view { margin-top: 25px; border-top: 5px solid var(--primary); }
+        .report-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .close-btn { background: var(--muted); font-size: 14px; padding: 8px 16px; }
+        .markdown-body { background: #f8fafc; padding: 30px; border-radius: 8px; font-family: 'Merriweather', serif; line-height: 1.8; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- React App Code -->
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [sessions, setSessions] = useState([]);
+            const [tokenCount, setTokenCount] = useState(0);
+            const [topic, setTopic] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [selectedReport, setSelectedReport] = useState(null);
+
+            // Fetch data from Flask API
+            const fetchData = async () => {
+                try {
+                    const res = await fetch('/api/data');
+                    const data = await res.json();
+                    setSessions(data.sessions);
+                    setTokenCount(data.token_count);
+                    setLoading(data.is_researching);
+                } catch (err) {
+                    console.error("Error fetching data", err);
+                }
+            };
+
+            // Poll every 5 seconds for LangGraph updates
+            useEffect(() => {
+                fetchData();
+                const interval = setInterval(fetchData, 5000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const handleResearch = async (e) => {
+                e.preventDefault();
+                if (!topic) return;
+                setLoading(true);
+                setSelectedReport(null);
+                
+                await fetch('/api/research', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic })
+                });
+                
+                setTopic('');
+                fetchData();
+            };
+
+            return (
+                <div className="container">
+                    <div className="header">
+                        <h1>🔬 AI Research Dashboard (React)</h1>
+                        <div className="status">🟢 SQL Database Connected</div>
+                    </div>
+
+                    <div className="dashboard">
+                        <div className="card stats">
+                            <h2>Database Statistics</h2>
+                            <div className="stat-grid">
+                                <div className="stat-box">
+                                    <span>Total Sessions</span>
+                                    <strong>{sessions.length}</strong>
+                                </div>
+                                <div className="stat-box">
+                                    <span>Total Tokens Used</span>
+                                    <strong>{tokenCount}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card research-box">
+                            <h2>Start New Research</h2>
+                            <form onSubmit={handleResearch} className="form-group">
+                                <input 
+                                    type="text" 
+                                    placeholder="e.g. Parameter-efficient fine-tuning methods for LLMs" 
+                                    value={topic}
+                                    onChange={(e) => setTopic(e.target.value)}
+                                    disabled={loading}
+                                />
+                                <button type="submit" disabled={loading || !topic}>
+                                    {loading ? '⏳ Researching (LangGraph Running)...' : '🚀 Start Research'}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {selectedReport && (
+                        <div className="card report-view">
+                            <div className="report-header">
+                                <h2>Literature Review</h2>
+                                <button className="close-btn" onClick={() => setSelectedReport(null)}>✖ Close</button>
+                            </div>
+                            <div className="markdown-body">
+                                {selectedReport}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="card">
+                        <h2>Saved Research (Click to view)</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Topic</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {sessions.map((s) => (
+                                    <tr key={s.session_id} onClick={() => setSelectedReport(s.report)}>
+                                        <td><strong>📄 {s.topic}</strong></td>
+                                        <td>{s.created_at}</td>
+                                    </tr>
+                                ))}
+                                {sessions.length === 0 && (
+                                    <tr><td colSpan="2" style={{textAlign: "center", padding: "20px"}}>No research found.</td></tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render React App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

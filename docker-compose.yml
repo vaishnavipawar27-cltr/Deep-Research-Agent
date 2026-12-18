@@ -1,0 +1,24 @@
+
+services:
+  # 1. The Python Backend
+  backend:
+    build: .
+    container_name: research_backend
+    ports:
+      - "5000:5000"
+    environment:
+      # Pass your Groq API key from the host .env file
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    volumes:
+      # Mount the SQLite databases so your data is saved on your computer
+      - ./research.db:/app/research.db
+      - ./checkpoints.db:/app/checkpoints.db
+
+  # 2. The React Frontend
+  frontend:
+    build: ./frontend
+    container_name: research_frontend
+    ports:
+      - "3000:80" # Maps your computer's port 3000 to Nginx port 80
+    depends_on:
+      - backend

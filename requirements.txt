@@ -1,8 +1,11 @@
 flask
-pymongo
-langchain
-langchain-groq
-langchain-core
-python-dotenv
+flask-cors
+langgraph
+langgraph-checkpoint-sqlite
+sqlalchemy
+requests
 arxiv
 markdown
+python-dotenv
+langchain-groq
+pypdf
